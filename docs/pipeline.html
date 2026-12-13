@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>보안 파이프라인 지도 | AINS Security Tools</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./pipeline.css">
+  <script type="module" src="./pipeline.mjs"></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand"><svg width="35" height="38" viewBox="0 0 36 38" aria-hidden="true"><path d="M2 21 18 29 34 21V27L18 36 2 27Z" fill="#443bc3"/><path d="M2 12 18 20 34 12V18L18 27 2 18Z" fill="#8174fd"/><path d="M2 9 18 1 34 9 18 17Z" fill="#26b69e"/></svg>AINS <span>Security Tools</span></div>
+    <nav aria-label="참조 페이지 이동">
+      <a href="https://github.com/ains-labs/security-tools/blob/main/security-tools-pipeline.png" target="_blank" rel="noopener noreferrer">원본 그림 ↗</a>
+      <a href="./">보안 점검실 열기</a>
+    </nav>
+  </div></header>
+  <main class="wrap">
+    <div class="heading">
+      <div><h1>보안 파이프라인 지도</h1><p>단계를 펼치면 점검실에서 확인하는 항목과 직접 검토할 근거를 비교할 수 있습니다.</p></div>
+      <div class="legend"><span>보호·검증</span><span>탐지·감사</span><button id="expand" aria-controls="flow">모두 펼치기</button></div>
+    </div>
+    <section id="flow" aria-label="6단계 보안 파이프라인">
+      <noscript>자바스크립트를 켜거나 상단의 원본 그림을 열어 주세요.</noscript>
+    </section>
+    <p class="caption">색은 단계의 역할을 나타냅니다. 표시된 도구는 참고용이며, 이 페이지에서 실행되지 않습니다.</p>
+  </main>
+  <svg class="symbols" aria-hidden="true">
+    <defs>
+      <linearGradient id="shine" x2="0.8" y2="1"><stop stop-color="white" stop-opacity=".85"/><stop offset=".65" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="#09153a" stop-opacity=".18"/></linearGradient>
+      <g id="slab" fill="currentColor" stroke-linejoin="round">
+        <path d="M7 49 104 13 201 49 104 86Z" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3 4"/>
+        <path d="M7 38v10l97 36 97-36V38Z"/>
+        <path d="M7 38v10l97 36V74Z" fill="#071d40" opacity=".52"/>
+        <path d="M104 74v10l97-36V38Z" fill="#071d40" opacity=".27"/>
+        <path id="surface" d="M7 38 104 2 201 38 104 74Z" stroke="#fff" stroke-opacity=".66"/>
+        <use href="#surface" fill="url(#shine)"/>
+        <path d="M23 38 104 8 185 38 104 68Z" fill="none" stroke="#11315c" stroke-opacity=".27"/>
+        <path d="m21 48 12 4.5m6 2 5 2M181 50l6-2m4-1.5 3-1" fill="none" stroke="white" stroke-width="2"/>
+      </g>
+      <path id="mark-1" d="M2 8h6l2-4h4l2 4h6v13H2ZM8 14l3 3 5-6"/>
+      <path id="mark-2" d="M4 10h16v12H4ZM7 10V7a5 5 0 0 1 10 0v3m-5 5v3"/>
+      <path id="mark-3" d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6M7 10h6m-3-3v6"/>
+      <path id="mark-4" d="m12 1 10 5v12l-10 5-10-5V6Zm0 22V11l10-5M2 6l10 5m-5-7.5 10 5"/>
+      <path id="mark-5" d="M8 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm0 14a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM5 8v8m16-9a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm-3 3v1q0 3-4 3H9q-4 0-4 2"/>
+      <path id="mark-6" d="M21 9a9.4 9.4 0 1 0 0 6M21 3v6h-6M8 12l3 3 5-6"/>
+    </defs>
+  </svg>
+  <template id="layer">
+    <details>
+      <summary>
+        <span class="number"><b></b><small></small></span>
+        <span class="subject"><strong></strong><span class="scope"></span></span>
+        <svg class="tier" viewBox="0 0 208 88" aria-hidden="true">
+          <use href="#slab"/>
+          <use class="mark" transform="translate(86 20) scale(1.5)" stroke="#0c2947" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>
+        </svg>
+        <span class="tools"></span><span class="indicator" aria-hidden="true"></span>
+      </summary>
+      <div class="notes">
+        <div><h2>점검실에서 확인</h2><p></p></div>
+        <div><h2>직접 확인</h2><p></p></div>
+        <a>단계 링크</a>
+      </div>
+    </details>
+  </template>
+</body>
+</html>

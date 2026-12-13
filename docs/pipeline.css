@@ -1,0 +1,68 @@
+nav { gap: 22px; font-size: 14px; font-weight: 700 }
+nav a { padding-block: 10px; text-decoration: none }
+nav a:hover { text-decoration: underline }
+nav a:last-child { background: var(--accent); color: white; padding-inline: 16px; border-radius: 8px }
+.heading, .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 16px }
+.heading { margin: 21px 0 16px; justify-content: space-between }
+.heading p, .caption { color: var(--muted); font-size: 14px }
+.caption { margin: 10px 0 26px; text-align: center }
+.legend { font-size: 14px; font-weight: 600 }
+.legend span::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 50%; background: #0d9584 }
+.legend span + span::before { border-radius: 2px; background: #7964df }
+#flow {
+  border-radius: 18px; padding: 12px clamp(14px, 3vw, 42px); color: #f6fbff;
+  background: radial-gradient(ellipse 24% 100% at 49% 48%, #253e62, transparent), #101e38;
+}
+details { --tone: #65efd4; scroll-margin-top: 12px }
+details.audit { --tone: #bcabff }
+details + details { border-top: 1px solid #c5dbff24 }
+summary {
+  display: grid; grid-template-columns: 54px 1fr min(18vw, 208px) 1.1fr 36px;
+  align-items: center; gap: clamp(10px, 2vw, 30px); min-height: 88px; padding: 0 12px;
+  list-style: none; cursor: pointer; border-radius: 9px;
+}
+summary::-webkit-details-marker { display: none }
+summary:hover, details[open] summary { background: #e5f4ff0d }
+.number { position: relative; color: var(--tone); font-size: 26px; font-weight: 750; font-variant-numeric: tabular-nums; text-align: center }
+.number small { display: block; font-size: 12px; white-space: nowrap }
+.number b { display: block; line-height: 1.25 }
+details:not(:last-child) .number::after { content: '↓'; position: absolute; top: calc(50% + 25px); left: 0; width: 100%; color: #c0d0eb; font: 21px/1.3 sans-serif }
+.subject { display: flex; flex-wrap: wrap; align-items: center; column-gap: 20px }
+.subject::after { content: ''; flex: 1; border-top: 1px dashed var(--tone); opacity: .5 }
+.subject strong { font-size: clamp(18px, 1.65vw, 22px); letter-spacing: -.04em; word-break: keep-all }
+.scope { width: 100%; order: 1; color: #c0d0eb; font-size: 14px }
+.tier { width: 94%; justify-self: center; color: var(--tone) }
+.tools { display: flex; flex-wrap: wrap; gap: 1px 15px; color: #e6f0ff; font-size: 16px; letter-spacing: 0; overflow-wrap: anywhere }
+.tools span::before { content: '•'; color: var(--tone); margin-right: 6px }
+.indicator { display: grid; place-items: center; border: 1px solid #7383a0; border-radius: 50%; width: 30px; height: 30px; color: var(--tone); font: 22px/1 sans-serif }
+.indicator::before { content: '+' }
+details[open] .indicator::before { content: '−' }
+.notes { display: grid; grid-template-columns: 1fr 1fr auto; gap: 24px; padding: 18px 18px 22px 8%; color: #d9e5fa; word-break: keep-all; overflow-wrap: anywhere }
+.notes h2 { color: var(--tone); font-size: 16px; margin-bottom: 5px }
+.notes a { color: white; align-self: center; padding-block: 10px }
+@media (max-width: 950px) {
+  .heading { gap: 10px }
+  summary { grid-template-columns: 52px 1fr 16vw 1.1fr 25px; padding: 0; gap: 12px }
+  .number { font-size: 21px }
+  .subject::after { display: none }
+  .tools { font-size: 14px }
+  .indicator { width: 24px; height: 24px }
+}
+@media (max-width: 760px) {
+  nav { gap: 10px; font-size: 13px }
+  nav a:last-child { padding-inline: 10px }
+  .legend { font-size: 13px; gap: 10px; width: 100% }
+  #expand { margin-left: auto; padding: 6px 9px; font-size: 13px }
+  #flow { padding-block: 4px }
+  summary { grid-template-columns: min(20vw, 100px) 1fr 24px; gap: 4px 10px; padding: 14px 0 }
+  .number { grid-area: 1/1; font-size: 17px; align-self: end }
+  details:not(:last-child) .number::after { display: none }
+  .tier { grid-area: 2/1; align-self: start }
+  .subject { grid-area: 1/2/2/4; padding-right: 28px }
+  .scope { font-size: 13px }
+  .tools { grid-area: 2/2/3/4; font-size: 13px; column-gap: 10px }
+  .indicator { grid-area: 1/3; align-self: start }
+  .notes { grid-template-columns: 1fr; gap: 10px; padding: 12px 4px }
+  .notes a { justify-self: start }
+  .caption { text-align: left }
+}

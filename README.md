@@ -1,6 +1,6 @@
 # AINS Security Tools · 보안 점검실
 
-**[브라우저에서 점검하기](https://ains-labs.github.io/security-tools/)** · [원본 파이프라인](./security-tools-pipeline.png)
+**[브라우저에서 점검하기](https://ains-labs.github.io/security-tools/)** · **[6단계 파이프라인 지도](https://ains-labs.github.io/security-tools/pipeline.html)** · [원본 그림](./security-tools-pipeline.png)
 
 AI 스킬이나 프로젝트의 설정을 확인하고, 외부 도구의 SARIF 결과와 함께 조치를 관리하는 정적 웹앱입니다. 설치, 로그인, API 키가 필요 없습니다.
 

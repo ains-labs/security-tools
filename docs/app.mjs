@@ -1,15 +1,9 @@
 import {scan} from './scan.mjs';
 import {levels, merge, restore, sarif} from './review.mjs';
+import {isAudit, stages} from './stages.mjs';
 
 const $ = id => document.getElementById(id);
-const stages = [
-  ['반입 검증', '출처와 원본', 'Cisco skill-scanner · SkillSpector', '배포처와 고정 버전을 확인하고 SKILL.md와 스크립트를 검토한 근거를 남기세요.'],
-  ['런타임 격리', '샌드박스와 권한', 'allowed-tools · 네트워크 제한', '실행 환경에서 도구·파일·네트워크 권한이 제한되는지 확인하세요. 선언만으로는 격리되지 않습니다.'],
-  ['전체 감사', '감사 범위와 주기', 'Cloudflare security-audit-skill · Trail of Bits', '전체 저장소 감사 일자와 사용한 도구, 분석에서 제외된 경로를 기록하세요.'],
-  ['인프라·공급망', '구성 및 빌드 출처', 'Checkov · kube-bench · Trivy', '해당하는 IaC와 K8s 정책, SBOM과 배포 산출물의 출처 증명(SLSA)을 확인하세요.'],
-  ['변경분 리뷰·CI 게이트', '변경 승인과 차단', 'Open Code Review · zizmor · agentic-actions-auditor', '변경분 검토 기록과 필수 검사가 실패할 때 병합이 차단되는지 확인하세요.'],
-  ['재검증·트리아지', '오탐 근거와 재점검', 'fp-check · 독립 검토 · SARIF', '수정 전후의 검사 범위를 대조하고 오탐 근거와 독립 검토 결과를 기록하세요.']
-];
+
 const priority = {error: '높음', warning: '주의', note: '참고'};
 const states = {open: '미조치', working: '조치 중', verify: '재검증 대기', false: '오탐'};
 const confirmStates = {open: '미확인', done: '확인 완료'};
@@ -100,7 +94,7 @@ function list(more = false, keepFocus = false) {
     if (stage && (manual || stage !== 6) && stage !== i.stage) return false;
     if (!manual && level && level !== i.level) return false;
     if (status && status !== (i.change === 'absent' ? 'absent' : i.status)) return false;
-    return [...stages[i.stage-1],i.title,i.path,i.tool,i.rule,i.owner,i.note].join(' ').toLowerCase().includes(q);
+    return [...stages[i.stage-1].slice(0, 4),i.title,i.path,i.tool,i.rule,i.owner,i.note].join(' ').toLowerCase().includes(q);
   });
   if (!manual) matches.sort((a,b) => Number(needsReview(b)) - Number(needsReview(a)) || levels.indexOf(a.level) - levels.indexOf(b.level));
   results.replaceChildren();
@@ -239,7 +233,7 @@ window.onbeforeunload = e => {
 };
 
 for (const [i, [name, detail]] of stages.entries()) {
-  const button = el('button','',i >= 2 && i <= 4 ? 'detect' : 'protect');
+  const button = el('button','',isAudit(i + 1) ? 'detect' : 'protect');
   const plate = el('span', '', 'plate');
   plate.setAttribute('aria-hidden','true');
   plate.append(el('span',`0${i + 1}`));
