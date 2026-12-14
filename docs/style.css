@@ -113,6 +113,7 @@ aside::before { content: ''; position: absolute; inset: 0; border-radius: inheri
 .badge.note { background: #eaf3ff; color: #235aa1 }
 .badge.check { background: #e0f6f1; color: #146452 }
 .info strong, .result small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; unicode-bidi: isolate }
+.badge.check + .info small { white-space: normal; overflow-wrap: anywhere }
 .info strong { font-size: 15px }
 .result small { font-weight: 400; font-size: 13px; color: var(--muted); margin-top: 2px }
 .state { font-size: 13px; color: var(--muted); text-align: right; max-width: 95px; word-break: keep-all }
