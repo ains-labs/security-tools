@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {readFile} from 'node:fs/promises';
 import * as review from '../docs/review.mjs';
 import { scan } from '../docs/scan.mjs';
 
@@ -86,4 +87,21 @@ test('report size and source limits cannot leave a review that fails to reopen',
   const current = review.merge(initial,[more]);
   assert.equal(current.items[0].level, 'error');
   assert.equal(current.items[0].status, 'false');
+});
+
+test('published examples import across stages and compare only the two release reports', async () => {
+  async function sample(path) {
+    const data = await readFile(new URL(`../docs/examples/${path}`, import.meta.url));
+    return review.sarif(file(path.split('/').pop(), data));
+  }
+  const initial = review.merge(null, [await sample('demo-skill.sarif'), await sample('demo-audit.sarif'),
+    await sample('before/demo-release.sarif')]);
+  assert.deepEqual(initial.items.map(i => [i.stage, i.tool, i.level]), [
+    [1, 'Cisco skill-scanner', 'warning'], [3, 'CodeQL', 'note'], [4, 'Trivy', 'warning'], [5, 'zizmor', 'error']
+  ]);
+  const revised = review.merge(initial, [await sample('after/demo-release.sarif')]);
+  assert.deepEqual(revised.sources.map(s => s.round), [1, 1, 2]);
+  assert.deepEqual(revised.items.filter(i => i.source === 'sarif:demo-release.sarif')
+    .map(i => [i.rule, i.change]), [['DEMO-IMAGE', 'same'], ['DEMO-PERMISSIONS', 'absent'], ['DEMO-PIN', 'new']]);
+  assert.ok(revised.items.every(i => i.title.startsWith('[예시]') && i.line > 0));
 });

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Cisco skill-scanner"
+        }
+      },
+      "results": [
+        {
+          "ruleId": "DEMO-SCRIPT",
+          "level": "warning",
+          "message": {
+            "text": "[예시] 스킬에 포함된 스크립트의 배포처와 검토 기록을 확인하세요."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/skills/report/scripts/report.py"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

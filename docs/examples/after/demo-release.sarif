@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "Trivy"
+        }
+      },
+      "results": [
+        {
+          "ruleId": "DEMO-IMAGE",
+          "level": "warning",
+          "message": {
+            "text": "[예시] 기반 이미지 버전이 태그로만 지정되어 있습니다. 다이제스트를 확인하세요."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/Dockerfile"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tool": {
+        "driver": {
+          "name": "zizmor"
+        }
+      },
+      "results": [
+        {
+          "ruleId": "DEMO-PIN",
+          "level": "warning",
+          "message": {
+            "text": "[예시] 외부 액션을 검토한 커밋으로 고정하세요."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "demo/.github/workflows/release.yml"
+                },
+                "region": {
+                  "startLine": 18
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

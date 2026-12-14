@@ -66,3 +66,16 @@ details[open] .indicator::before { content: '−' }
   .notes a { justify-self: start }
   .caption { text-align: left }
 }
+
+#sarif { scroll-margin-top: 18px; background: white; border: 1px solid var(--line); border-radius: 15px; padding: clamp(16px, 3vw, 36px); margin-bottom: 38px; word-break: keep-all; overflow-wrap: anywhere }
+#sarif h2 { font-size: 25px; margin-bottom: 4px }
+#sarif p { margin-top: 6px; color: var(--muted) }
+#sarif ul { list-style: none; margin: 22px 0; padding: 0; border-top: 2px solid #273e61 }
+#sarif li { display: grid; align-items: center; grid-template-columns: 160px 1fr auto; gap: 18px; padding: 10px 0; border-bottom: 1px solid var(--line) }
+#sarif a { font-weight: 700 }
+#sarif a[download] { padding: 9px 12px; text-decoration: none; font-size: 14px; background: #efedff; border-radius: 8px; text-align: center; min-width: 160px }
+#sarif a:hover { text-decoration: underline }
+@media (max-width: 760px) {
+  #sarif li { grid-template-columns: 1fr; gap: 5px; padding-block: 15px }
+  #sarif a[download] { justify-self: start; margin-top: 4px }
+}

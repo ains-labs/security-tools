@@ -33,12 +33,13 @@
   <main class="wrap">
     <section class="intro" aria-labelledby="title">
       <div><h1 id="title">보안 점검실</h1>
-        <p><svg class="icon"><use href="#i-lock"/></svg>선택한 파일은 실행하거나 전송하지 않고 이 브라우저에서만 점검합니다.</p>
+        <p><svg class="icon"><use href="#i-lock"/></svg>파일은 실행·전송 없이 이 브라우저에서만 점검합니다.</p>
       </div>
       <div class="actions">
         <button class="primary" data-input="folder"><svg class="icon"><use href="#i-folder"/></svg>폴더 점검</button>
         <button data-input="files"><svg class="icon"><use href="#i-file"/></svg>파일 점검</button>
         <button data-input="external"><svg class="icon"><use href="#i-plus"/></svg>SARIF 추가</button>
+        <a href="./pipeline.html#sarif" target="_blank" rel="noopener noreferrer" aria-label="SARIF 예시 (새 탭)">SARIF 예시 ↗</a>
       </div>
     </section>
     <input hidden type="file" id="folder" webkitdirectory multiple>

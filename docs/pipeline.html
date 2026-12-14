@@ -15,6 +15,7 @@
   <header><div class="wrap bar">
     <div class="brand"><svg width="35" height="38" viewBox="0 0 36 38" aria-hidden="true"><path d="M2 21 18 29 34 21V27L18 36 2 27Z" fill="#443bc3"/><path d="M2 12 18 20 34 12V18L18 27 2 18Z" fill="#8174fd"/><path d="M2 9 18 1 34 9 18 17Z" fill="#26b69e"/></svg>AINS <span>Security Tools</span></div>
     <nav aria-label="참조 페이지 이동">
+      <a href="#sarif">SARIF 예시</a>
       <a href="https://github.com/ains-labs/security-tools/blob/main/security-tools-pipeline.png" target="_blank" rel="noopener noreferrer">원본 그림 ↗</a>
       <a href="./">보안 점검실 열기</a>
     </nav>
@@ -28,6 +29,20 @@
       <noscript>자바스크립트를 켜거나 상단의 원본 그림을 열어 주세요.</noscript>
     </section>
     <p class="caption">색은 단계의 역할을 나타냅니다. 표시된 도구는 참고용이며, 이 페이지에서 실행되지 않습니다.</p>
+    <section id="sarif" aria-labelledby="samples-title">
+      <h2 id="samples-title">SARIF 2.1.0 예시</h2>
+      <p>도구 이름과 결과 형식을 빌려 만든 실습 파일입니다. 실제 검사 결과가 아닙니다.</p>
+      <p><a href="./" target="_blank" rel="noopener noreferrer">실습용 점검실을 새 탭에서 열고 ↗</a> <strong>SARIF 추가</strong>로 내려받은 파일을 선택하세요. 실제 프로젝트와 섞이지 않도록 탭을 구분하세요.</p>
+      <ul>
+        <li><strong>스킬 반입 검증</strong><span>Cisco skill-scanner · 스크립트 출처 확인 1건</span><a download href="./examples/demo-skill.sarif">스킬 예시 다운로드 ↓</a></li>
+        <li><strong>저장소 전체 감사</strong><span>CodeQL · 로그에 기록하는 항목 검토 1건</span><a download href="./examples/demo-audit.sarif">감사 예시 다운로드 ↓</a></li>
+        <li><strong>인프라·CI 1회차</strong><span>Trivy · zizmor로 이미지 고정과 워크플로 권한 점검 2건</span><a download href="./examples/before/demo-release.sarif">1회차 다운로드 ↓</a></li>
+        <li><strong>인프라·CI 2회차</strong><span>결과 2건 · 1회차와 비교하면 재검출, 미검출, 신규 각 1건</span><a download href="./examples/after/demo-release.sarif">2회차 다운로드 ↓</a></li>
+      </ul>
+      <h3>두 회차를 비교하려면</h3>
+      <p>두 파일을 <strong>서로 다른 폴더</strong>에 <code>demo-release.sarif</code>라는 같은 이름으로 저장하세요. 이름 뒤에 <code>(1)</code>이 붙으면 다른 출처로 인식합니다.</p>
+      <p>1회차를 먼저 추가하고, 2회차를 따로 추가해 재점검을 확인하세요. 이미지 고정은 다시 검출되고 쓰기 권한 경고는 사라지며 외부 액션 고정 경고가 새로 나타납니다. 미검출은 해결 판정이 아닙니다.</p>
+    </section>
   </main>
   <svg class="symbols" aria-hidden="true">
     <defs>
