@@ -105,3 +105,101 @@ test('published examples import across stages and compare only the two release r
     .map(i => [i.rule, i.change]), [['DEMO-IMAGE', 'same'], ['DEMO-PERMISSIONS', 'absent'], ['DEMO-PIN', 'new']]);
   assert.ok(revised.items.every(i => i.title.startsWith('[예시]') && i.line > 0));
 });
+
+test('incomplete rechecks distinguish omitted files and tools from clean results even after restore', async () => {
+  const local = (name, data) => Object.assign(file(name, data), {webkitRelativePath: 'repo/' + name});
+  const policy = local('SECURITY.md', '');
+  const config = local('config.yml', 'privileged: true');
+  const original = review.merge(null, [await scan([config,policy]),
+    await review.sarif(report(run('Trivy', [issue]), run('zizmor', [issue])))]);
+  Object.assign(original.items[0], {status: 'working', owner: '담당', note: '확인 중'});
+  const partial = review.merge(review.restore(JSON.stringify(original)), [
+    await scan([policy,local('other.yml', '')]), await review.sarif(report(run('Trivy', [])))]);
+  assert.deepEqual(partial.items.map(i => [i.tool, i.change]),
+    [['Security Tools','unassessed'], ['Trivy','absent'], ['zizmor','unassessed']]);
+  assert.equal(partial.items[0].status, 'working');
+  assert.equal(partial.items[0].owner, '담당');
+  assert.equal(partial.items[0].note, '확인 중');
+  assert.ok(!JSON.stringify(partial).includes('other.yml'));
+  const full = review.merge(review.restore(JSON.stringify(partial)), [
+    await scan([policy, local('config.yml', 'privileged: false')]),
+    await review.sarif(report(run('Trivy', [issue]), run('zizmor', [issue])))]);
+  assert.deepEqual(full.items.map(i => i.change), ['absent', 'back', 'same']);
+  const missingPolicy = review.merge(null, [await scan([config])]);
+  const addedPolicy = review.merge(missingPolicy, [await scan([config,policy])]);
+  assert.equal(addedPolicy.items.find(i => i.rule === 'security-policy').change, 'absent');
+});
+
+test('invocations must be omitted or record a boolean success for each execution', async () => {
+  const withRuns = invocations => report(run('zizmor',[issue]), {...run('Trivy', []), invocations});
+  const ok = {executionSuccessful: true};
+  for (const invalid of [null, {}, [null], [{}], [{executionSuccessful:'false'}],
+    [{executionSuccessful:'true'}], [ok,{executionSuccessful:0}], [ok,{executionSuccessful:false}]]) {
+    await assert.rejects(review.sarif(withRuns(invalid)));
+  }
+  assert.equal((await review.sarif(withRuns([ok]))).checked, 1);
+  assert.equal((await review.sarif(withRuns([]))).checked, 1);
+});
+
+test('SARIF substitutions distinguish findings, including rule messages and escaped braces', async () => {
+  const message = value => ({id: 'detail', arguments: [value]});
+  const result = value => ({...issue, message: message(value)});
+  const batch = (...values) => {
+    const analysis = run('CodeQL', values.map(result));
+    analysis.tool.driver.rules = [{id: 'X', messageStrings: {detail: {text: 'Missing {0} {{item}}'}}}];
+    return review.sarif(report(analysis));
+  };
+  const a = review.merge(null, [await batch('one')]);
+  Object.assign(a.items[0], {status: 'false', note: 'only one'});
+  const b = review.merge(a, [await batch('one','two')]);
+  assert.deepEqual(b.items.map(i => [i.title, i.status, i.note]), [
+    ['Missing one {item}','false','only one'], ['Missing two {item}','open','']]);
+  const direct = message => review.sarif(report(run('Tool',[{...issue, message}])));
+  const valid = await direct({text: '{1}: {0} {0}', arguments: ['<value>', '$&']});
+  assert.equal(valid.items[0].title, '$&: <value> <value>');
+  for (const invalid of [{text:'{1}', arguments:['a']}, {text:'{0}', arguments:[null]},
+    {text:'{0}', arguments:'abc'}, {text:'{0}{0}', arguments:['x'.repeat(2049)]}]) {
+    await assert.rejects(direct(invalid));
+  }
+});
+
+test('a changed workflow step cannot inherit a local dismissal or lose its review notes', async () => {
+  const steps = uses => scan([file('build.yaml', uses)]);
+  const old = review.merge(null, [await steps('- uses: demo/first@v1')]);
+  Object.assign(old.items[0], {status:'false', owner:'qa', note:'exception for first'});
+  const saved = review.restore(JSON.stringify(old));
+  for (const uses of ['- uses: demo/second@v2', 'steps:\n  - uses: demo/second@v2']) {
+    const current = review.merge(saved, [await steps(uses)]);
+    const row = current.items.find(i => i.change !== 'absent');
+    assert.equal(row.status,'open');
+    assert.equal(row.owner,'qa');
+    assert.equal(row.note,'exception for first');
+    assert.ok(!JSON.stringify(current).includes('demo/second'));
+  }
+});
+
+test('stops reading an oversized batch at the first unique row above the project limit', async () => {
+  const batch = await review.sarif(report(run('CodeQL',[issue])));
+  const initial = review.merge(null, [batch]);
+  const saved = JSON.stringify(initial);
+  function* input() {
+    yield batch.items[0];
+    for (let n = 0; n < 1000; n++) yield {...batch.items[0], line: 20 + n};
+    assert.fail('continued after exceeding the project limit');
+  }
+  assert.throws(() => review.merge(initial,[{...batch,items:input()}]), /1,000/);
+  assert.equal(JSON.stringify(initial),saved);
+  const duplicates = await review.sarif(report(run('CodeQL', Array(1001).fill(issue))));
+  assert.equal(duplicates.checked, 1001);
+  assert.equal(review.merge(null,[duplicates]).items.length,1);
+});
+
+test('limits distinct findings during SARIF normalization, before later records are read', async () => {
+  const results = Array.from({length: 1001}, (_, n) => ({ruleId:'A', message:{id:'note'},
+    locations:[{physicalLocation:{region:{startLine:n+1}}}]}));
+  const batch = run('CodeQL', results);
+  batch.tool.driver.rules = [{id:'A',messageStrings:{note:{text:'shared title'}}}];
+  await assert.rejects(review.sarif(report(batch)), /1,000/);
+  results.pop();
+  assert.equal((await review.sarif(report(batch))).checked,1000);
+});

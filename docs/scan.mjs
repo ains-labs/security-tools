@@ -21,6 +21,7 @@ export async function scan(files) {
     items.push({stage: 3, level: 'note', rule: 'security-policy', tool: 'Security Tools', path: folder, line: 0,
       title: '보안 정책 문서 미확인', advice: '조직 공통 정책 또는 SECURITY.md의 신고 경로와 지원 범위를 확인하세요.'});
   }
+  const covered = new Set(folder ? [folder] : []);
   let checked = 0;
   for (const file of files) {
     const path = file.webkitRelativePath || file.name;
@@ -63,7 +64,7 @@ export async function scan(files) {
         const index = lines.findIndex(line => pattern.test(line));
         if (index >= 0) flag(...finding, index + 1);
       };
-      if (/^(Dockerfile|Containerfile)/i.test(file.name)) {
+      if (!/\.ya?ml$/i.test(file.name)) {
         check(/^FROM\s+(?!scratch\b)(?!.*@sha256:[a-f\d]{64}(?:\s|$))/i,
           4, 'warning', 'image-pin', '기반 이미지 다이제스트 미확인', '외부 기반 이미지라면 검증한 SHA-256 다이제스트로 고정하세요.');
       } else {
@@ -75,8 +76,9 @@ export async function scan(files) {
         }
       }
     } else continue;
+    covered.add(path);
     checked++;
   }
   if (!checked) throw new Error('검사 가능한 파일이 없습니다. SKILL.md, YAML, Dockerfile 또는 프로젝트 폴더를 선택하세요.');
-  return {source: 'local', label, checked, skipped: files.length - checked, items};
+  return {source: 'local', label, checked, skipped: files.length - checked, items, covered};
 }

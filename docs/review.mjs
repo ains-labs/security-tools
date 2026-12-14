@@ -21,17 +21,50 @@ function stageOf(tool) {
   return 3;
 }
 
+function messageText(message, rule, driver) {
+  const ref = rule?.messageStrings?.[message?.id] ?? driver.globalMessageStrings?.[message?.id];
+  const template = text(message?.text ?? message?.markdown ?? ref?.text ?? ref?.markdown, 4096);
+  const args = message.arguments === undefined ? [] : message.arguments;
+  requireValid(Array.isArray(args) && args.every(arg => typeof arg === 'string'));
+  let inserted = 0;
+  const title = template.replace(/\{\{|\}\}|\{(\d+)\}/g, (token, index) => {
+    if (index === undefined) return token[0];
+    const value = args[Number(index)];
+    requireValid(value !== undefined);
+    inserted += value.length;
+    requireValid(inserted <= 4096);
+    return value;
+  });
+  return text(title, 4096);
+}
+
+function checkLimit(total) {
+  if (total > 1000) throw new Error('기록 1,000건을 초과합니다. 점검 범위를 좁혀 주세요.');
+}
+
+function collect(unique, source, item) {
+  const id = key({...item, source});
+  const duplicate = unique.get(id);
+  if (!duplicate || levels.indexOf(item.level) < levels.indexOf(duplicate.level)) unique.set(id, item);
+  return duplicate ? null : id;
+}
+
 export async function sarif(file) {
   if (file.size > 10485760) throw new Error('SARIF 파일은 10 MiB 이하로 나눠 주세요.');
   const doc = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(await file.arrayBuffer()));
   requireValid(doc?.version === '2.1.0' && Array.isArray(doc.runs) && doc.runs.length);
-  const items = [];
-  let skipped = 0;
+  const source = 'sarif:' + text(file.name, 255);
+  const unique = new Map();
+  const covered = new Set();
+  let checked = 0, skipped = 0;
   for (const run of doc.runs) {
     const driver = run?.tool?.driver;
     const tool = text(driver?.name, 200);
+    covered.add(tool);
     requireValid(Array.isArray(run.results) && !run.externalPropertyFileReferences?.results);
-    requireValid(!run.invocations?.some(inv => inv.executionSuccessful === false));
+    if (run.invocations !== undefined) {
+      requireValid(Array.isArray(run.invocations) && run.invocations.every(inv => inv?.executionSuccessful === true));
+    }
     const rules = new Map((driver.rules ?? []).map(r => [r.id, r]));
     for (const result of run.results) {
       if (['pass','notApplicable'].includes(result.kind) || result.baselineState === 'absent') {
@@ -46,15 +79,17 @@ export async function sarif(file) {
       const artifact = loc?.artifactLocation;
       const path = text(artifact?.uri ?? run.artifacts?.[artifact?.index]?.location?.uri ?? '위치 정보 없음');
       const line = count(loc?.region?.startLine ?? 0);
-      const title = text(result.message?.text ?? result.message?.markdown ?? def?.messageStrings?.[result.message?.id]?.text, 4096);
-      items.push({tool, rule, title, path, line, stage: stageOf(tool), level: level === 'none' ? 'note' : level,
+      const title = messageText(result.message, def, driver);
+      collect(unique, source, {tool, rule, title, path, line, stage: stageOf(tool), level: level === 'none' ? 'note' : level,
         advice: '외부 도구가 기록한 메시지입니다. 원본 보고서의 규칙과 위치를 대조하고 같은 범위로 다시 점검하세요.'});
+      checkLimit(unique.size);
+      checked++;
     }
   }
-  return {source: 'sarif:' + file.name, label: file.name, checked: items.length, skipped, items};
+  return {source, label: file.name, checked, skipped, items: [...unique.values()], covered};
 }
 
-const changeTypes = ['new', 'same', 'absent', 'back'];
+const changeTypes = ['new', 'same', 'absent', 'back', 'unassessed'];
 const blank = {status: 'open', owner: '', note: ''};
 
 function key(item) {
@@ -66,34 +101,39 @@ function key(item) {
 export function merge(previous, batches) {
   const sources = new Map(previous?.sources.map(s => [s.source, s]));
   const items = new Map(previous?.items.map(i => [key(i), i]));
-  const active = new Set();
+  const active = new Map();
   const seen = new Set();
-  for (const {source, label, checked, skipped, items: incoming} of batches) {
+  for (const {source, label, checked, skipped, covered, items: incoming} of batches) {
     if (active.has(source)) throw new Error('같은 이름의 보고서는 한 번에 하나씩 선택하세요.');
-    active.add(source);
+    active.set(source, covered);
     text(label, source === 'local' ? 1024 : 255);
     const old = sources.get(source);
     if (old && old.label !== label) throw new Error('다른 대상을 선택했습니다. 보고서를 저장한 뒤 새 점검을 시작하세요.');
     sources.set(source, {source, label, checked, skipped, round: (old?.round ?? 0) + 1, date: Date.now()});
     if (sources.size > 50) throw new Error('점검 출처는 50개까지 병합할 수 있습니다.');
     const unique = new Map();
+    let total = items.size;
     for (const item of incoming) {
-      const id = key({...item, source});
-      const duplicate = unique.get(id);
-      if (!duplicate || levels.indexOf(item.level) < levels.indexOf(duplicate.level)) unique.set(id, item);
+      const added = collect(unique, source, item);
+      if (added && !items.has(added)) checkLimit(++total);
     }
     for (const [id, item] of unique) {
       const prior = items.get(id);
       seen.add(id);
       const change = !prior ? 'new' : prior.change === 'absent' ? 'back' : 'same';
       const row = {...blank, ...prior, ...item, source, change};
-      if (change === 'back' || row.status === 'verify' || prior?.level !== row.level) row.status = 'open';
+      // Local rules group matches by path without storing the source; a dismissal cannot identify the next match.
+      const localDismissal = source === 'local' && row.status === 'false';
+      if (localDismissal || change === 'back' || row.status === 'verify' || prior?.level !== row.level) row.status = 'open';
       items.set(id, row);
-      if (items.size > 1000) throw new Error('기록 1,000건을 초과합니다. 점검 범위를 좁혀 주세요.');
     }
   }
   for (const [id, item] of items) {
-    if (active.has(item.source) && !seen.has(id)) items.set(id, {...item, change: 'absent'});
+    if (!active.has(item.source) || seen.has(id) || item.change === 'absent') continue;
+    // Only a checked file or an included SARIF tool can report an absence.
+    const target = item.source === 'local' ? item.path : item.tool;
+    const checked = active.get(item.source)?.has(target);
+    items.set(id, {...item, change: checked ? 'absent' : 'unassessed'});
   }
   const checks = Array.from({length: 6}, (_, i) => ({...blank, ...previous?.checks[i], stage: i + 1, status: 'open'}));
   return {version: 'ains-review/1', sources: [...sources.values()], items: [...items.values()], checks};

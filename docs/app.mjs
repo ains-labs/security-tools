@@ -7,8 +7,8 @@ const $ = id => document.getElementById(id);
 const priority = {error: '높음', warning: '주의', note: '참고'};
 const states = {open: '미조치', working: '조치 중', verify: '재검증 대기', false: '오탐'};
 const confirmStates = {open: '미확인', done: '확인 완료'};
-const changes = {new: '신규', same: '재검출', back: '재발견', absent: '미검출'};
-let state, demo, dirty, editing;
+const changes = {new: '신규', same: '재검출', back: '재발견', absent: '미검출', unassessed: '미점검'};
+let state, demo, saveNotice, editing;
 let stage = 0, manual = false, limit = 40;
 
 function el(tag, content, css = '') {
@@ -26,7 +26,7 @@ function show(next, sample = false, changed = false) {
   state = next;
   demo = sample;
   editing = null;
-  dirty = changed;
+  saveNotice = changed ? '저장 전' : '';
   $('sourceList').replaceChildren();
   $('editor').reset();
   for (const id of ['itemTitle','itemStage','location','advice']) $(id).textContent = '';
@@ -39,7 +39,7 @@ function select(n, checks = n === 6) {
   manual = checks;
   $('search').value = $('severity').value = '';
   $('severity').hidden = manual;
-  options($('filter'), {'': '상태 전체', ...(manual ? confirmStates : {...states, absent: '미검출'})});
+  options($('filter'), {'': '상태 전체', ...(manual ? confirmStates : {...states, absent: changes.absent, unassessed: changes.unassessed})});
   render();
 }
 
@@ -58,7 +58,9 @@ function render(keepFocus = false) {
   const parts = [];
   if (local) parts.push(`파일 ${local.checked}개 확인 · ${local.skipped}개 제외`, `${local.round}회차`);
   if (reports.length) parts.push(`SARIF ${reports.length}개`);
-  if (dirty) parts.push('저장 전');
+  const unassessed = items.filter(i => i.change === 'unassessed').length;
+  if (unassessed) parts.push(`미점검 ${unassessed}건`);
+  if (saveNotice) parts.push(saveNotice);
   $('coverage').textContent = parts.join('  /  ');
   $('reset').textContent = state ? '새 점검' : '예시 보기';
   $('sources').disabled = $('manual').disabled = !state;
@@ -93,7 +95,8 @@ function list(more = false, keepFocus = false) {
   const matches = rows.filter(i => {
     if (stage && (manual || stage !== 6) && stage !== i.stage) return false;
     if (!manual && level && level !== i.level) return false;
-    if (status && status !== (i.change === 'absent' ? 'absent' : i.status)) return false;
+    const filterByChange = status === 'unassessed' || i.change === 'absent';
+    if (status && status !== (filterByChange ? i.change : i.status)) return false;
     return [...stages[i.stage-1].slice(0, 4),i.title,i.path,i.tool,i.rule,i.owner,i.note].join(' ').toLowerCase().includes(q);
   });
   if (!manual) matches.sort((a,b) => Number(needsReview(b)) - Number(needsReview(a)) || levels.indexOf(a.level) - levels.indexOf(b.level));
@@ -129,7 +132,9 @@ function editItem(i) {
   $('itemTitle').textContent = manual ? title : i.title;
   $('location').textContent = manual ? tools : `${i.tool} / ${i.rule} / ${i.path}${i.line ? ':' + i.line : ''}` +
     (i.source !== 'local' ? ` (${i.source.slice(6)})` : '');
-  $('advice').textContent = i.change === 'absent' ? '이번에는 검출되지 않았습니다. 파일 누락이나 범위 변경일 수도 있으므로 이전 결과와 대조하세요.' : manual ? guidance : i.advice;
+  $('advice').textContent = i.change === 'absent' ? '이번에는 검출되지 않았습니다. 범위가 달라졌을 수 있으므로 이전 결과와 대조하세요.'
+    : i.change === 'unassessed' ? '이번 점검에 해당 파일이나 도구가 빠져 이전 기록을 유지했습니다. 같은 범위로 다시 점검하세요.'
+    : manual ? guidance : i.advice;
   options($('status'), manual ? confirmStates : states);
   $('status').disabled = i.change === 'absent';
   $('status').value = i.status;
@@ -148,7 +153,7 @@ $('editor').onsubmit = e => {
     return;
   }
   Object.assign(editing, {status, note, owner: $('owner').value.trim()});
-  dirty = !demo;
+  saveNotice = demo ? '' : '저장 전';
   $('detail').close();
   render(true);
 };
@@ -178,7 +183,8 @@ function canReplace() {
 async function load(id, files) {
   if (id === 'restore') {
     if (files[0].size > 52428800) throw new Error('보고서는 50 MiB 이하만 열 수 있습니다.');
-    const restored = restore(await files[0].text());
+    const bytes = await files[0].arrayBuffer();
+    const restored = restore(new TextDecoder('utf-8', {fatal: true}).decode(bytes));
     if (canReplace()) show(restored);
     return;
   }
@@ -225,11 +231,12 @@ $('save').onclick = () => {
   link.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], {type:'application/json'}));
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-  dirty = false;
+  // A browser download may be cancelled after the click.
+  if (saveNotice) saveNotice = '다운로드한 파일을 확인하세요';
   render();
 };
 window.onbeforeunload = e => {
-  if (dirty) { e.preventDefault(); e.returnValue = true; }
+  if (saveNotice) { e.preventDefault(); e.returnValue = true; }
 };
 
 for (const [i, [name, detail]] of stages.entries()) {

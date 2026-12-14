@@ -51,3 +51,12 @@ test('does not count an empty, oversized, duplicate or unreadable selection as c
   const mixed = await scan([file('README.md'), file('SKILL.md')]);
   assert.equal(mixed.skipped, 1);
 });
+
+test('workflow YAML takes precedence over Dockerfile and Containerfile prefixes', async () => {
+  for (const name of ['dockerfile-lint.yml', 'Dockerfile.yaml','Containerfile.build.yml']) {
+    const batch = await scan([file(`repo/.github/workflows/${name}`, 'permissions: write-all\n- uses: demo/tool@v1')]);
+    assert.deepEqual(batch.items.filter(i => i.stage === 5).map(i => i.rule), ['ci-write', 'ci-pin']);
+  }
+  const docker = await scan([file('Dockerfile.dev','FROM demo:latest')]);
+  assert.equal(docker.items[0].rule,'image-pin');
+});
